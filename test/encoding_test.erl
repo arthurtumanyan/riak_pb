@@ -3,6 +3,7 @@
 -include_lib("eunit/include/eunit.hrl").
 -include("riak_pb_kv_codec.hrl").
 -include("riak_dt_pb.hrl").
+-include("riak_kv_pb.hrl").
 
 pb_test_() ->
     [{"content encode decode",
@@ -49,7 +50,19 @@ pb_test_() ->
                  MdSame2 = (lists:sort(lists:nth(3, OutputMD)) =:=
                                 lists:sort(lists:nth(4, OutputMD))),
                  ?assertEqual(true, MdSame1),
-                 ?assertEqual(true, MdSame2)
+                 ?assertEqual(true, MdSame2),
+                 ?assertEqual([{?MD_DELETED, true}], lists:nth(1, OutputMD)),
+                 ?assertEqual([], lists:nth(3, OutputMD))
+             end)},
+     {"deleted false decodes without the deleted key",
+      ?_test(begin
+                 Content = riak_kv_pb:decode_msg(
+                             iolist_to_binary(riak_kv_pb:encode_msg(
+                               #rpbcontent{value = <<"v">>, deleted = false})),
+                             rpbcontent),
+                 ?assertEqual(false, Content#rpbcontent.deleted),
+                 ?assertEqual({[], <<"v">>},
+                              riak_pb_kv_codec:decode_content(Content))
              end)},
      {"indexes encode decode",
       ?_test(begin

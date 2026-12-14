@@ -175,8 +175,12 @@ decode_content_meta(usermeta, PbUserMeta, _Pb) ->
 decode_content_meta(indexes, PbIndexes, _Pb) ->
     Indexes = [decode_pair(E) || E <- PbIndexes],
     [{?MD_INDEX, Indexes}];
-decode_content_meta(deleted, DeletedVal, _Pb) ->
-    [{?MD_DELETED, DeletedVal}].
+decode_content_meta(deleted, true, _Pb) ->
+    [{?MD_DELETED, true}];
+decode_content_meta(deleted, false, _Pb) ->
+    %% Riak marks a tombstone by the presence of this key, whatever its
+    %% value, so a content with deleted = false must not carry it.
+    [].
 
 
 %% @doc Convert an rpccontent pb message to an erlang {MetaData,Value} tuple
