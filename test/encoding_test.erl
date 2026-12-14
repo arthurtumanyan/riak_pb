@@ -3,6 +3,7 @@
 -include_lib("eunit/include/eunit.hrl").
 -include("riak_pb_kv_codec.hrl").
 -include("riak_dt_pb.hrl").
+-include("riak_kv_pb.hrl").
 
 pb_test_() ->
     [{"content encode decode",
@@ -50,6 +51,20 @@ pb_test_() ->
                                 lists:sort(lists:nth(4, OutputMD))),
                  ?assertEqual(true, MdSame1),
                  ?assertEqual(true, MdSame2)
+             end)},
+     {"user metadata without a value keeps it absent",
+      ?_test(begin
+                 Key = <<"X-Riak-Meta-Empty">>,
+                 Content = riak_kv_pb:decode_msg(
+                             iolist_to_binary(riak_kv_pb:encode_msg(
+                               #rpbcontent{value = <<"v">>,
+                                           usermeta = [#rpbpair{key = Key}]})),
+                             rpbcontent),
+                 {MetaData, Value} = riak_pb_kv_codec:decode_content(Content),
+                 ?assertEqual([{?MD_USERMETA, [{Key, undefined}]}], MetaData),
+                 Reencoded = riak_pb_kv_codec:encode_content(
+                               {maps:from_list(MetaData), Value}),
+                 ?assertEqual([#rpbpair{key = Key}], Reencoded#rpbcontent.usermeta)
              end)},
      {"indexes encode decode",
       ?_test(begin

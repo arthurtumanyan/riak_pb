@@ -187,6 +187,10 @@ to_list(V) when is_integer(V) ->
 
 %% @doc Convert {K,V} tuple to protocol buffers
 -spec encode_pair({Key::binary(), Value::any()}) -> #rpbpair{}.
+encode_pair({K, undefined}) ->
+    %% RpbPair.value is optional and decode_pair/1 returns undefined
+    %% when it is absent, so leave it absent here too.
+    #rpbpair{key = to_binary(K)};
 encode_pair({K,V}) ->
     #rpbpair{key = to_binary(K), value = to_binary(V)}.
 
